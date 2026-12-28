@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="215" viewBox="0 0 900 215">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07111f"/>
+      <stop offset="100%" stop-color="#091a24"/>
+    </linearGradient>
+    <linearGradient id="trackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00d9f5"/>
+      <stop offset="50%" stop-color="#2cf7d4"/>
+      <stop offset="100%" stop-color="#19f094"/>
+    </linearGradient>
+    <filter id="pGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="900" height="215" rx="16" fill="url(#panelBg)" stroke="#7be7ff" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="450" y="34" text-anchor="middle" fill="#b7e7f7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.2">HOW THE TUNNEL WORKS</text>
+
+  <!-- Main connecting path -->
+  <line x1="120" y1="112" x2="780" y2="112" stroke="url(#trackGrad)" stroke-opacity="0.32" stroke-width="3" stroke-dasharray="6 6"/>
+
+  <!-- Animated glowing packets moving forward -->
+  <circle r="5" fill="#00eaff" filter="url(#pGlow)">
+    <animateMotion dur="3.4s" repeatCount="indefinite" path="M 120 112 L 780 112"/>
+  </circle>
+  <circle r="4.5" fill="#2cf7d4" filter="url(#pGlow)">
+    <animateMotion dur="3.4s" begin="1.15s" repeatCount="indefinite" path="M 120 112 L 780 112"/>
+  </circle>
+  <circle r="4" fill="#19f094" filter="url(#pGlow)">
+    <animateMotion dur="3.4s" begin="2.3s" repeatCount="indefinite" path="M 120 112 L 780 112"/>
+  </circle>
+
+  <!-- Node 1: Mac Apps -->
+  <g transform="translate(105, 112)">
+    <rect x="-64" y="-34" width="128" height="68" rx="14" fill="#0c1d30" stroke="#48cfff" stroke-opacity="0.65" stroke-width="1.3"/>
+    <text x="0" y="-6" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Mac Apps</text>
+    <text x="0" y="15" text-anchor="middle" fill="#9fd9f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">Browser &amp; CLI</text>
+  </g>
+
+  <!-- Node 2: SOCKS5 -->
+  <g transform="translate(278, 112)">
+    <rect x="-68" y="-34" width="136" height="68" rx="14" fill="#0c1d30" stroke="#00e5ff" stroke-opacity="0.7" stroke-width="1.3"/>
+    <text x="0" y="-6" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700">SOCKS5 Proxy</text>
+    <text x="0" y="15" text-anchor="middle" fill="#7beeff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">127.0.0.1:1080</text>
+  </g>
+
+  <!-- Node 3: TLS SNI -->
+  <g transform="translate(454, 112)">
+    <rect x="-72" y="-34" width="144" height="68" rx="14" fill="#0c202d" stroke="#2cf7d4" stroke-opacity="0.75" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="0" y="-6" text-anchor="middle" fill="#d8fff7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700">TLS SNI Wrap</text>
+    <text x="0" y="15" text-anchor="middle" fill="#82ffdf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11">Optional · openssl</text>
+  </g>
+
+  <!-- Node 4: SSH Server -->
+  <g transform="translate(628, 112)">
+    <rect x="-66" y="-34" width="132" height="68" rx="14" fill="#0c2326" stroke="#19f094" stroke-opacity="0.75" stroke-width="1.3"/>
+    <text x="0" y="-6" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700">SSH Server</text>
+    <text x="0" y="15" text-anchor="middle" fill="#90ffcf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">Port 22 / 443</text>
+  </g>
+
+  <!-- Node 5: Internet -->
+  <g transform="translate(795, 112)">
+    <rect x="-60" y="-34" width="120" height="68" rx="14" fill="#0c2620" stroke="#4dffb3" stroke-opacity="0.8" stroke-width="1.4"/>
+    <text x="0" y="-6" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Internet</text>
+    <text x="0" y="15" text-anchor="middle" fill="#a8ffe1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">Encrypted Exit</text>
+  </g>
+
+  <text x="450" y="186" text-anchor="middle" fill="#89a8ba" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">Credentials stored safely in macOS Keychain · Public IP verified automatically on connect</text>
+</svg>
