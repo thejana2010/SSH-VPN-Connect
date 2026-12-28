@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="430" viewBox="0 0 880 430">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050d18"/>
+      <stop offset="50%" stop-color="#071526"/>
+      <stop offset="100%" stop-color="#061b22"/>
+    </linearGradient>
+    <radialGradient id="cyanOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00d9f5" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#00d9f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10e89e" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10e89e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="winBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1628" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#091a26" stop-opacity="0.90"/>
+    </linearGradient>
+    <linearGradient id="connectGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00cce0"/>
+      <stop offset="100%" stop-color="#10db99"/>
+    </linearGradient>
+    <linearGradient id="dangerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fa3b4a"/>
+      <stop offset="100%" stop-color="#c7142b"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="outerClip">
+      <rect width="880" height="430" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <rect width="880" height="430" fill="url(#bg)"/>
+
+    <!-- Ambient drifting orbs -->
+    <circle cx="190" cy="110" r="190" fill="url(#cyanOrb)">
+      <animate attributeName="cx" values="190;240;190" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="110;150;110" dur="7s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="690" cy="310" r="210" fill="url(#emeraldOrb)">
+      <animate attributeName="cx" values="690;640;690" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="310;265;310" dur="7.5s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Header label -->
+    <text x="440" y="34" text-anchor="middle" fill="#a8e8f8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.4">SSH VPN CONNECT v1.0 · MACOS &amp; WINDOWS PREVIEW</text>
+
+    <!-- Animated connector path between Left Connect button and Right Connected card -->
+    <path d="M 380 340 C 430 340, 425 220, 480 220" fill="none" stroke="#2cf7d4" stroke-opacity="0.35" stroke-width="2.5" stroke-dasharray="6 6"/>
+    <circle r="4.5" fill="#00eaff" filter="url(#glow)">
+      <animateMotion dur="2.6s" repeatCount="indefinite" path="M 380 340 C 430 340, 425 220, 480 220"/>
+    </circle>
+    <circle r="4" fill="#19f094" filter="url(#glow)">
+      <animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite" path="M 380 340 C 430 340, 425 220, 480 220"/>
+    </circle>
+
+    <!-- LEFT WINDOW: CONNECT FORM -->
+    <g transform="translate(46, 56)">
+      <rect width="348" height="334" rx="16" fill="url(#winBg)" stroke="#7ce8ff" stroke-opacity="0.32" stroke-width="1.2"/>
+      <!-- macOS window dots -->
+      <circle cx="20" cy="18" r="5" fill="#ff5f57"/>
+      <circle cx="36" cy="18" r="5" fill="#febc2e"/>
+      <circle cx="52" cy="18" r="5" fill="#28c840"/>
+
+      <!-- Title & pulsing amber dot -->
+      <g transform="translate(26, 50)">
+        <circle cx="0" cy="0" r="6" fill="#ffc733" opacity="0.65">
+          <animate attributeName="r" values="5;14;14" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.75;0;0" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="0" cy="0" r="4.5" fill="#ffc733"/>
+        <text x="14" y="5" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">SSH VPN Connect</text>
+        <text x="160" y="4" fill="#ffd65c" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5">Connecting...</text>
+      </g>
+
+      <!-- Frosted form card -->
+      <rect x="18" y="68" width="312" height="202" rx="13" fill="#0f1e33" fill-opacity="0.68" stroke="#6ee6ff" stroke-opacity="0.22" stroke-width="1"/>
+
+      <!-- Input rows -->
+      <text x="32" y="96" fill="#b7d4e6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Server</text>
+      <rect x="92" y="80" width="222" height="24" rx="7" fill="#071120" stroke="#39dfff" stroke-opacity="0.35"/>
+      <text x="102" y="96" fill="#e6f7ff" font-family="ui-monospace, Menlo, monospace" font-size="10.5">vps.example.com</text>
+
+      <text x="32" y="128" fill="#b7d4e6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Port / User</text>
+      <rect x="92" y="112" width="76" height="24" rx="7" fill="#071120" stroke="#39dfff" stroke-opacity="0.28"/>
+      <text x="102" y="128" fill="#e6f7ff" font-family="ui-monospace, Menlo, monospace" font-size="10.5">443</text>
+      <rect x="176" y="112" width="138" height="24" rx="7" fill="#071120" stroke="#39dfff" stroke-opacity="0.28"/>
+      <text x="186" y="128" fill="#e6f7ff" font-family="ui-monospace, Menlo, monospace" font-size="10.5">root</text>
+
+      <text x="32" y="160" fill="#b7d4e6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Password</text>
+      <rect x="92" y="144" width="222" height="24" rx="7" fill="#071120" stroke="#39dfff" stroke-opacity="0.35"/>
+      <text x="102" y="160" fill="#d8f3ff" font-family="ui-monospace, Menlo, monospace" font-size="11">••••••••••••</text>
+      <rect x="288" y="148" width="20" height="16" rx="4" fill="#ffffff" fill-opacity="0.1"/>
+      <circle cx="298" cy="156" r="2.8" fill="#82eeff"/>
+
+      <!-- Save password toggle pill -->
+      <rect x="92" y="176" width="114" height="22" rx="7" fill="#0cb8a6" fill-opacity="0.28" stroke="#2cf7d4" stroke-opacity="0.8"/>
+      <circle cx="105" cy="187" r="4" fill="#2cf7d4"/>
+      <text x="115" y="191" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600">Save password</text>
+
+      <rect x="214" y="176" width="100" height="22" rx="7" fill="#1f3450" fill-opacity="0.7" stroke="#6ee6ff" stroke-opacity="0.38"/>
+      <text x="264" y="191" text-anchor="middle" fill="#b9f5ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600">Unlock Saved</text>
+
+      <text x="32" y="224" fill="#b7d4e6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">SOCKS5</text>
+      <rect x="92" y="208" width="222" height="24" rx="7" fill="#071120" stroke="#39dfff" stroke-opacity="0.28"/>
+      <text x="102" y="224" fill="#e6f7ff" font-family="ui-monospace, Menlo, monospace" font-size="10.5">127.0.0.1:1080</text>
+
+      <text x="32" y="256" fill="#b7d4e6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">TLS SNI</text>
+      <rect x="92" y="240" width="222" height="24" rx="7" fill="#071120" stroke="#2cf7d4" stroke-opacity="0.6"/>
+      <text x="102" y="256" fill="#7dffdf" font-family="ui-monospace, Menlo, monospace" font-size="10.5">sni.example.com</text>
+
+      <!-- Glowing Connect Button -->
+      <rect x="220" y="284" width="110" height="32" rx="9" fill="url(#connectGrad)" filter="url(#glow)">
+        <animate attributeName="opacity" values="0.88;1;0.88" dur="2s" repeatCount="indefinite"/>
+      </rect>
+      <text x="275" y="305" text-anchor="middle" fill="#03151d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700">Connect</text>
+    </g>
+
+    <!-- RIGHT WINDOW: CONNECTED STATUS -->
+    <g transform="translate(486, 98)">
+      <rect width="348" height="248" rx="16" fill="url(#winBg)" stroke="#19f094" stroke-opacity="0.48" stroke-width="1.3"/>
+      <!-- macOS window dots -->
+      <circle cx="20" cy="18" r="5" fill="#ff5f57"/>
+      <circle cx="36" cy="18" r="5" fill="#febc2e"/>
+      <circle cx="52" cy="18" r="5" fill="#28c840"/>
+
+      <!-- Title & pulsing emerald dot -->
+      <g transform="translate(26, 52)">
+        <circle cx="0" cy="0" r="6" fill="#19f094" opacity="0.65">
+          <animate attributeName="r" values="5;16;16" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.85;0;0" dur="1.6s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="0" cy="0" r="5" fill="#19f094" filter="url(#glow)"/>
+        <text x="15" y="5" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">SSH VPN CONNECTED</text>
+      </g>
+
+      <!-- Status info card -->
+      <rect x="18" y="72" width="312" height="114" rx="13" fill="#0d2028" fill-opacity="0.72" stroke="#19f094" stroke-opacity="0.34" stroke-width="1"/>
+      <text x="34" y="96" fill="#a2c4d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Server:</text>
+      <text x="100" y="96" fill="#ffffff" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600">root@vps.example.com:443</text>
+
+      <text x="34" y="120" fill="#a2c4d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">TLS SNI:</text>
+      <text x="100" y="120" fill="#7beeff" font-family="ui-monospace, Menlo, monospace" font-size="11">sni.example.com</text>
+
+      <text x="34" y="144" fill="#a2c4d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Proxy:</text>
+      <text x="100" y="144" fill="#e6f5ff" font-family="ui-monospace, Menlo, monospace" font-size="11">SOCKS 127.0.0.1:1080</text>
+
+      <text x="34" y="168" fill="#a2c4d6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Public IP:</text>
+      <text x="100" y="168" fill="#32faad" font-family="ui-monospace, Menlo, monospace" font-size="11.5" font-weight="700">203.0.113.42</text>
+
+      <!-- Buttons -->
+      <rect x="132" y="200" width="90" height="32" rx="9" fill="#1e314b" fill-opacity="0.78" stroke="#6ee6ff" stroke-opacity="0.4"/>
+      <text x="177" y="220" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600">Check IP</text>
+
+      <rect x="232" y="200" width="98" height="32" rx="9" fill="url(#dangerGrad)" filter="url(#glow)"/>
+      <text x="281" y="220" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">Disconnect</text>
+    </g>
+
+    <text x="440" y="408" text-anchor="middle" fill="#89a8ba" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">Animated UI preview · Native Swift/AppKit (macOS) &amp; WPF/.NET 4.7.2 (Windows 7–11)</text>
+  </g>
+</svg>
