@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="250" viewBox="0 0 900 250">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07111f"/>
+      <stop offset="50%" stop-color="#091829"/>
+      <stop offset="100%" stop-color="#071d24"/>
+    </linearGradient>
+    <radialGradient id="cyanOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00d9f5" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#00d9f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10e89e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#10e89e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="indigoOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3a72ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3a72ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.11"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#00d9f5" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00d9f5" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#2cf7d4" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#10e89e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#c9f7ff"/>
+      <stop offset="100%" stop-color="#7dffcf"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="clip">
+      <rect width="900" height="250" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <!-- Base dark gradient -->
+    <rect width="900" height="250" fill="url(#bg)"/>
+
+    <!-- Floating liquid-glass orbs -->
+    <circle cx="760" cy="40" r="190" fill="url(#cyanOrb)">
+      <animate attributeName="cx" values="760;720;760" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="40;75;40" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.75;1;0.75" dur="5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="150" cy="220" r="185" fill="url(#emeraldOrb)">
+      <animate attributeName="cx" values="150;195;150" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="220;185;220" dur="7.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.65;1" dur="6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="460" cy="115" r="160" fill="url(#indigoOrb)">
+      <animate attributeName="opacity" values="0.45;0.9;0.45" dur="6.5s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Subtle grid overlay -->
+    <g stroke="#7be7ff" stroke-opacity="0.06" stroke-width="1">
+      <line x1="0" y1="50" x2="900" y2="50"/>
+      <line x1="0" y1="100" x2="900" y2="100"/>
+      <line x1="0" y1="150" x2="900" y2="150"/>
+      <line x1="0" y1="200" x2="900" y2="200"/>
+      <line x1="150" y1="0" x2="150" y2="250"/>
+      <line x1="300" y1="0" x2="300" y2="250"/>
+      <line x1="450" y1="0" x2="450" y2="250"/>
+      <line x1="600" y1="0" x2="600" y2="250"/>
+      <line x1="750" y1="0" x2="750" y2="250"/>
+    </g>
+
+    <!-- Inner frosted glass panel -->
+    <rect x="34" y="28" width="832" height="194" rx="18" fill="url(#glass)" stroke="#8aeaff" stroke-opacity="0.28" stroke-width="1.2"/>
+    <rect x="34" y="28" width="832" height="2" fill="url(#accentLine)"/>
+
+    <!-- Radar-pulsing status dot -->
+    <g transform="translate(86, 86)">
+      <circle cx="0" cy="0" r="8" fill="#10e89e" opacity="0.6">
+        <animate attributeName="r" values="6;22;22" dur="2.1s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.75;0;0" dur="2.1s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="0" cy="0" r="6.5" fill="#19f094" filter="url(#glow)"/>
+    </g>
+
+    <!-- Live badge -->
+    <rect x="106" y="72" width="128" height="28" rx="14" fill="#10e89e" fill-opacity="0.16" stroke="#28f5b8" stroke-opacity="0.45"/>
+    <text x="170" y="90" text-anchor="middle" fill="#a8ffe1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.8">NATIVE MACOS</text>
+
+    <!-- Title -->
+    <text x="76" y="144" fill="url(#titleGrad)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="-0.6">SSH VPN Connect</text>
+
+    <!-- Subtitle -->
+    <text x="78" y="178" fill="#cfe9f5" fill-opacity="0.88" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400">Liquid-glass SSH SOCKS5 tunnel · Custom TLS SNI · Touch ID &amp; Keychain</text>
+
+    <!-- Right-side animated shield/tunnel emblem -->
+    <g transform="translate(730, 125)">
+      <circle cx="0" cy="0" r="56" fill="none" stroke="#00d9f5" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 6">
+        <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="18s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="0" cy="0" r="42" fill="#081a28" fill-opacity="0.85" stroke="#2cf7d4" stroke-opacity="0.65" stroke-width="1.6" filter="url(#glow)"/>
+      <!-- Minimal lock/shield icon -->
+      <path d="M0 -21 L18 -13 V2 C18 14 9 22 0 26 C-9 22 -18 14 -18 2 V-13 Z" fill="#0d2c3a" stroke="#62fff0" stroke-width="2"/>
+      <rect x="-7" y="-2" width="14" height="11" rx="2.5" fill="#19f094"/>
+      <path d="M-4.5 -2 V-6 A4.5 4.5 0 0 1 4.5 -6 V-2" fill="none" stroke="#19f094" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Shimmer scanline across bottom border -->
+    <rect x="-180" y="220" width="180" height="2" fill="url(#accentLine)">
+      <animate attributeName="x" values="-180;900" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
