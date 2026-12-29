@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Foundation
 import LocalAuthentication
 import QuartzCore
@@ -1574,9 +1575,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Validation
 
+
+    private func resolveOpenSSLBinary() -> String {
+        let candidates = [
+            "/opt/homebrew/bin/openssl",
+            "/usr/local/bin/openssl",
+            "/usr/bin/openssl"
+        ]
+        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
+            return path
+        }
+        return "/usr/bin/openssl"
+    }
+
+    private func buildTLSProxyCommands(sni: String) -> [String] {
+        let bin = resolveOpenSSLBinary()
+        let sniArg = sni.isEmpty ? "" : " -servername \(sni)"
+        let base = "\(bin) s_client -quiet -no_ign_eof -connect %h:%p\(sniArg)"
+        var cmds = [
+            base,
+            "\(base) -tls1_2",
+            "\(base) -tls1_3"
+        ]
+        if bin != "/usr/bin/openssl" {
+            cmds.append("\(base) -tls1_1 -cipher DEFAULT:@SECLEVEL=0")
+            cmds.append("\(base) -tls1 -cipher DEFAULT:@SECLEVEL=0")
+        } else {
+            cmds.append("\(base) -tls1_1")
+            cmds.append("\(base) -tls1")
+        }
+        return cmds
+    }
+
+    private func isTLSProtocolError(_ message: String) -> Bool {
+        let lower = message.lowercased()
+        return lower.contains("protocol version")
+            || lower.contains("unsupported protocol")
+            || lower.contains("no protocols available")
+            || lower.contains("handshake failure")
+    }
+
+    private func friendlyConnectionError(_ raw: String, port: String, sni: String) -> String {
+        let lower = raw.lowercased()
+        if !sni.isEmpty && (lower.contains("wrong version number") || lower.contains("validate_record_header")) {
+            return "Port \(port) did not respond with TLS/SSL for SNI (\(sni)). Use your TLS/stunnel port (e.g. 443), or clear SNI for plain SSH."
+        }
+        if !sni.isEmpty && lower.contains("protocol version") {
+            return "TLS version mismatch with \(sni) on port \(port) after trying default, TLS 1.2, 1.3, 1.1, and 1.0."
+        }
+        if lower.contains("connection refused") {
+            return "Connection refused on port \(port). Verify the server is running and accepts connections on this port."
+        }
+        if lower.contains("permission denied") || lower.contains("authentication") {
+            return "Authentication failed. Double-check your username, password, or SSH key."
+        }
+        if sni.isEmpty && (port == "443" || port == "444" || port == "8443") &&
+            (lower.contains("kex_exchange_identification") || lower.contains("connection closed") || lower.contains("banner exchange")) {
+            return "Port \(port) appears to expect TLS/SSL. Switch Port to your plain SSH port (usually 22), or enter your SNI host."
+        }
+        return raw.isEmpty ? "Connection failed or authentication rejected." : String(raw.prefix(240))
+    }
+
     private func isValidHostname(_ value: String) -> Bool {
         let pattern = "^[A-Za-z0-9.-]+$"
         return value.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    private func isValidPort(_ value: String) -> Bool {
+        guard let num = Int(value) else { return false }
+        return num >= 1 && num <= 65535
     }
 
     // MARK: - Actions
@@ -1618,6 +1685,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showFormError("SNI can only contain letters, numbers, dots (.), and hyphens (-).")
             return
         }
+        guard isValidPort(port) else {
+            showFormError("SSH Port must be a number between 1 and 65535.")
+            return
+        }
+        guard isValidPort(socks) else {
+            showFormError("Local SOCKS5 Port must be a number between 1 and 65535.")
+            return
+        }
 
         let account = "\(user)@\(host):\(port)"
         saveLastConfig(host: host, port: port, user: user, socks: socks, sni: sni)
@@ -1635,6 +1710,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let self = self else { return }
             self.stopTunnel()
 
+            if self.isPortOpen(port: socks) {
+                DispatchQueue.main.async {
+                    self.resetConnectButtonState(to: .error)
+                    self.showFormError("Local SOCKS5 port \(socks) is already in use by another app. Try another port (e.g. 1081).")
+                }
+                return
+            }
+
             let svc = self.detectService()
             let serverLabel = account
             try? svc.write(toFile: self.svcFile, atomically: true, encoding: .utf8)
@@ -1647,24 +1730,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             try? FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             defer { try? FileManager.default.removeItem(at: tmpDir) }
 
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-            var args = [
-                "-D", "127.0.0.1:\(socks)",
-                "-C", "-N",
-                "-o", "StrictHostKeyChecking=accept-new",
-                "-o", "ConnectTimeout=12",
-                "-o", "ExitOnForwardFailure=yes",
-                "-o", "ServerAliveInterval=30",
-                "-o", "ServerAliveCountMax=3"
-            ]
-
-            if !sni.isEmpty {
-                let proxyCmd = "/usr/bin/openssl s_client -quiet -no_ign_eof -connect %h:%p -servername \(sni)"
-                args += ["-o", "ProxyCommand=\(proxyCmd)"]
-            }
-
             var env = ProcessInfo.processInfo.environment
+            var askpassArgs: [String] = []
             if !pass.isEmpty {
                 let askpassURL = tmpDir.appendingPathComponent("askpass.sh")
                 let script = "#!/bin/sh\nprintf '%s\\n' \"$SSH_VPN_PASS\"\n"
@@ -1675,44 +1742,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 env["DISPLAY"] = ":0"
                 env["SSH_ASKPASS"] = askpassURL.path
                 env["SSH_ASKPASS_REQUIRE"] = "force"
-                args += ["-o", "NumberOfPasswordPrompts=1"]
+                askpassArgs = ["-o", "NumberOfPasswordPrompts=1"]
             } else {
-                args += ["-o", "BatchMode=yes"]
+                askpassArgs = ["-o", "BatchMode=yes"]
             }
 
-            args += ["-p", port, "\(user)@\(host)"]
-            process.arguments = args
-            process.environment = env
-
-            FileManager.default.createFile(atPath: self.errFile, contents: nil)
-            if let errHandle = FileHandle(forWritingAtPath: self.errFile) {
-                process.standardError = errHandle
+            let isCommonTLSPort = (port == "443" || port == "444" || port == "8443")
+            let proxyCommands: [String?]
+            if sni.isEmpty && isCommonTLSPort {
+                proxyCommands = [nil] + self.buildTLSProxyCommands(sni: "").map { Optional($0) }
+            } else if sni.isEmpty {
+                proxyCommands = [nil]
+            } else {
+                proxyCommands = self.buildTLSProxyCommands(sni: sni).map { Optional($0) }
             }
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = FileHandle.nullDevice
-
-            do {
-                try process.run()
-            } catch {
-                self.stopTunnel()
-                DispatchQueue.main.async {
-                    self.resetConnectButtonState(to: .error)
-                    self.showFormError("Failed to start ssh: \(error.localizedDescription)")
-                }
-                return
-            }
-
-            let pid = process.processIdentifier
-            try? "\(pid)\n".write(toFile: self.pidFile, atomically: true, encoding: .utf8)
-
             var ready = false
-            for _ in 0..<30 {
-                if !process.isRunning {
+            var firstTLSError: String?
+
+            for (attemptIdx, proxyCmd) in proxyCommands.enumerated() {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+                var args = [
+                    "-D", "127.0.0.1:\(socks)",
+                    "-C", "-N",
+                    "-o", "StrictHostKeyChecking=accept-new",
+                    "-o", "ConnectTimeout=15",
+                    "-o", "ExitOnForwardFailure=yes",
+                    "-o", "ServerAliveInterval=30",
+                    "-o", "ServerAliveCountMax=3"
+                ]
+
+                if let proxyCmd = proxyCmd {
+                    args += ["-o", "ProxyCommand=\(proxyCmd)"]
+                }
+                args += askpassArgs
+                args += ["-p", port, "\(user)@\(host)"]
+                process.arguments = args
+                process.environment = env
+
+                FileManager.default.createFile(atPath: self.errFile, contents: nil)
+                let errHandle = FileHandle(forWritingAtPath: self.errFile)
+                if let errHandle = errHandle {
+                    process.standardError = errHandle
+                }
+                defer { try? errHandle?.close() }
+                process.standardInput = FileHandle.nullDevice
+                process.standardOutput = FileHandle.nullDevice
+
+                do {
+                    try process.run()
+                } catch {
+                    self.stopTunnel()
+                    DispatchQueue.main.async {
+                        self.resetConnectButtonState(to: .error)
+                        self.showFormError("Failed to start ssh: \(error.localizedDescription)")
+                    }
+                    return
+                }
+
+                let pid = process.processIdentifier
+                try? "\(pid)\n".write(toFile: self.pidFile, atomically: true, encoding: .utf8)
+
+                let maxTicks = sni.isEmpty ? 34 : 50
+                var exitedEarly = false
+                for _ in 0..<maxTicks {
+                    if !process.isRunning {
+                        exitedEarly = true
+                        break
+                    }
+                    if self.isPortOpen(port: socks) {
+                        ready = true
+                        break
+                    }
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+
+                if ready {
+                    break
+                }
+
+                if exitedEarly {
                     let rawErr = (try? String(contentsOfFile: self.errFile, encoding: .utf8)) ?? ""
                     let cleanErr = rawErr
                         .replacingOccurrences(of: "\n", with: " ")
                         .trimmingCharacters(in: .whitespacesAndNewlines)
-                    let msg = cleanErr.isEmpty ? "Connection failed or authentication rejected." : String(cleanErr.prefix(240))
+
+                    if firstTLSError == nil && !cleanErr.isEmpty {
+                        firstTLSError = cleanErr
+                    }
+
+                    let lowerErr = cleanErr.lowercased()
+                    let plainNeedsTLS = (proxyCmd == nil && isCommonTLSPort && (
+                        lowerErr.contains("kex_exchange_identification")
+                        || lowerErr.contains("connection closed")
+                        || lowerErr.contains("banner exchange")
+                    ))
+                    if attemptIdx < proxyCommands.count - 1 && (plainNeedsTLS || self.isTLSProtocolError(cleanErr)) {
+                        self.stopTunnel()
+                        continue
+                    }
+
+                    let finalErr = (self.isTLSProtocolError(cleanErr) ? firstTLSError : nil) ?? cleanErr
+                    let msg = self.friendlyConnectionError(finalErr, port: port, sni: sni)
                     self.stopTunnel()
                     DispatchQueue.main.async {
                         self.resetConnectButtonState(to: .error)
@@ -1720,18 +1851,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     return
                 }
-                if self.isPortOpen(port: socks) {
-                    ready = true
-                    break
-                }
-                Thread.sleep(forTimeInterval: 0.5)
+
+                // Timed out waiting for port — stop without retrying
+                break
             }
 
             if !ready {
+                let rawErr = (try? String(contentsOfFile: self.errFile, encoding: .utf8)) ?? ""
+                let cleanErr = rawErr
+                    .replacingOccurrences(of: "\n", with: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
                 self.stopTunnel()
+                let timeoutMsg: String
+                if !cleanErr.isEmpty {
+                    timeoutMsg = self.friendlyConnectionError(cleanErr, port: port, sni: sni)
+                } else if !sni.isEmpty {
+                    timeoutMsg = "Timed out waiting for local SOCKS5 port \(socks). The TLS/SNI handshake with \(host):\(port) (SNI: \(sni)) did not finish — check the port, SNI host, and server reachability."
+                } else {
+                    timeoutMsg = "Timed out waiting for local SOCKS5 port \(socks). Check that \(host):\(port) is reachable."
+                }
                 DispatchQueue.main.async {
                     self.resetConnectButtonState(to: .error)
-                    self.showFormError("Timed out waiting for local SOCKS5 port \(socks).")
+                    self.showFormError(timeoutMsg)
                 }
                 return
             }
@@ -1871,9 +2012,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let str = try? String(contentsOfFile: pidFile, encoding: .utf8),
            let pid = Int32(str.trimmingCharacters(in: .whitespacesAndNewlines)) {
             if kill(pid, 0) == 0 {
+                runCommand("/usr/bin/pkill", ["-TERM", "-P", "\(pid)"])
                 kill(pid, SIGTERM)
                 Thread.sleep(forTimeInterval: 0.4)
                 if kill(pid, 0) == 0 {
+                    runCommand("/usr/bin/pkill", ["-KILL", "-P", "\(pid)"])
                     kill(pid, SIGKILL)
                 }
             }
@@ -1901,14 +2044,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func isPortOpen(port: String) -> Bool {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/nc")
-        p.arguments = ["-z", "127.0.0.1", port]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        try? p.run()
-        p.waitUntilExit()
-        return p.terminationStatus == 0
+        guard let portNum = UInt16(port) else { return false }
+        let sock = socket(AF_INET, SOCK_STREAM, 0)
+        guard sock >= 0 else { return false }
+        defer { close(sock) }
+
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = portNum.bigEndian
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+
+        let result = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(sock, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        return result == 0
     }
 
     private func checkIP(socksPort: String) -> String {
