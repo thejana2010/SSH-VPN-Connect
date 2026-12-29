@@ -34,6 +34,7 @@ namespace SSHVPNConnect
 
         private Process _sshProcess;
         private TcpListener _tlsListener;
+        private volatile string _lastTlsError;
         private CancellationTokenSource _tlsCts;
         private bool _isPasswordRevealed;
         private string _currentSocksPort = "1080";
@@ -321,13 +322,48 @@ namespace SSHVPNConnect
 
         private void StartTunnel(string host, int port, string user, string pass, int socksPort, string sni)
         {
-            StopTunnel();
+            if (port < 1 || port > 65535)
+                throw new Exception("SSH / TLS Port must be between 1 and 65535.");
+            if (socksPort < 1 || socksPort > 65535)
+                throw new Exception("Local SOCKS5 Port must be between 1 and 65535.");
 
+            StopTunnel();
+            if (IsLocalPortOpen(socksPort))
+                throw new Exception($"Local SOCKS5 port {socksPort} is already in use by another app. Try another port (e.g. 1081).");
+
+            bool isCommonTLSPort = (port == 443 || port == 444 || port == 8443);
+            bool useTls = !string.IsNullOrEmpty(sni);
+
+            try
+            {
+                StartTunnelAttempt(host, port, user, pass, socksPort, sni, useTls);
+            }
+            catch (Exception ex)
+            {
+                // Auto-fallback from plain SSH to TLS (no SNI) on standard TLS ports (443, 444, 8443)
+                string lower = (ex.Message ?? "").ToLowerInvariant();
+                bool plainNeedsTls = !useTls && isCommonTLSPort && (
+                    lower.Contains("kex_exchange_identification") ||
+                    lower.Contains("connection closed") ||
+                    lower.Contains("banner exchange"));
+                if (plainNeedsTls)
+                {
+                    StopTunnel();
+                    StartTunnelAttempt(host, port, user, pass, socksPort, "", true);
+                    return;
+                }
+                throw;
+            }
+        }
+
+        private void StartTunnelAttempt(string host, int port, string user, string pass, int socksPort, string sni, bool useTls)
+        {
+            _lastTlsError = null;
             string targetHost = host;
             int targetPort = port;
 
             // Built-in TLS SNI forwarder using .NET SslStream (works Windows 7 -> 11, no openssl.exe needed!)
-            if (!string.IsNullOrEmpty(sni))
+            if (useTls)
             {
                 int localTlsPort = StartTlsForwarder(host, port, sni);
                 targetHost = "127.0.0.1";
@@ -373,7 +409,7 @@ namespace SSHVPNConnect
                 {
                     extraAuth = "-o BatchMode=yes";
                 }
-                args = $"-D 127.0.0.1:{socksPort} -C -N -o StrictHostKeyChecking=accept-new -o ConnectTimeout=12 -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 {extraAuth} -p {targetPort} {user}@{targetHost}";
+                args = $"-D 127.0.0.1:{socksPort} -C -N -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 {extraAuth} -p {targetPort} {user}@{targetHost}";
             }
             else if (plinkPath != null)
             {
@@ -393,17 +429,38 @@ namespace SSHVPNConnect
             if (_sshProcess == null)
                 throw new Exception("Failed to launch SSH client.");
 
-            for (int i = 0; i < 30; i++)
+            int maxTicks = useTls ? 50 : 34;
+            for (int i = 0; i < maxTicks; i++)
             {
                 if (_sshProcess.HasExited)
                 {
-                    var err = _sshProcess.StandardError.ReadToEnd().Trim();
-                    throw new Exception(string.IsNullOrEmpty(err) ? "Connection failed or authentication rejected." : err.Substring(0, Math.Min(240, err.Length)));
+                    var err = _sshProcess.StandardError.ReadToEnd().Replace("\r", " ").Replace("\n", " ").Trim();
+                    var detail = !string.IsNullOrEmpty(_lastTlsError) ? _lastTlsError : err;
+                    throw new Exception(FriendlyConnectionError(detail, port, sni));
                 }
                 if (IsLocalPortOpen(socksPort)) return;
                 Thread.Sleep(500);
             }
-            throw new Exception($"Timed out waiting for local SOCKS5 port {socksPort}.");
+
+            if (!string.IsNullOrEmpty(_lastTlsError))
+                throw new Exception(FriendlyConnectionError(_lastTlsError, port, sni));
+            if (useTls)
+                throw new Exception($"Timed out waiting for local SOCKS5 port {socksPort}. The TLS handshake with {host}:{port}{(string.IsNullOrEmpty(sni) ? "" : $" (SNI: {sni})")} did not finish.");
+            throw new Exception($"Timed out waiting for local SOCKS5 port {socksPort}. Check that {host}:{port} is reachable.");
+        }
+
+        private static string FriendlyConnectionError(string raw, int port, string sni)
+        {
+            string lower = (raw ?? "").ToLowerInvariant();
+            if (!string.IsNullOrEmpty(sni) && (lower.Contains("wrong version number") || lower.Contains("unexpected eof") || lower.Contains("frame size")))
+                return $"Port {port} did not respond with TLS/SSL for SNI ({sni}). Use your TLS/stunnel port (e.g. 443), or clear SNI for plain SSH.";
+            if (lower.Contains("connection refused"))
+                return $"Connection refused on port {port}. Verify the server is running and accepts connections on this port.";
+            if (lower.Contains("permission denied") || lower.Contains("authentication"))
+                return "Authentication failed. Double-check your username, password, or SSH key.";
+            if (string.IsNullOrEmpty(raw))
+                return "Connection failed or authentication rejected.";
+            return raw.Length > 240 ? raw.Substring(0, 240) : raw;
         }
 
         private int StartTlsForwarder(string remoteHost, int remotePort, string sni)
@@ -423,18 +480,26 @@ namespace SSHVPNConnect
                         var client = await _tlsListener.AcceptTcpClientAsync();
                         var _ = Task.Run(async () =>
                         {
-                            using (client)
-                            using (var upstream = new TcpClient())
+                            try
                             {
-                                await upstream.ConnectAsync(remoteHost, remotePort);
-                                using (var ssl = new SslStream(upstream.GetStream(), false, (s, c, ch, err) => true))
+                                using (client)
+                                using (var upstream = new TcpClient())
                                 {
-                                    await ssl.AuthenticateAsClientAsync(sni);
-                                    var cStream = client.GetStream();
-                                    var t1 = cStream.CopyToAsync(ssl, 81920, token);
-                                    var t2 = ssl.CopyToAsync(cStream, 81920, token);
-                                    await Task.WhenAny(t1, t2);
+                                    await upstream.ConnectAsync(remoteHost, remotePort);
+                                    using (var ssl = new SslStream(upstream.GetStream(), false, (s, c, ch, err) => true))
+                                    {
+                                        string targetSni = string.IsNullOrEmpty(sni) ? remoteHost : sni;
+                                        await ssl.AuthenticateAsClientAsync(targetSni);
+                                        var cStream = client.GetStream();
+                                        var t1 = cStream.CopyToAsync(ssl, 81920, token);
+                                        var t2 = ssl.CopyToAsync(cStream, 81920, token);
+                                        await Task.WhenAny(t1, t2);
+                                    }
                                 }
+                            }
+                            catch (Exception ex)
+                            {
+                                _lastTlsError = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
                             }
                         }, token);
                     }
